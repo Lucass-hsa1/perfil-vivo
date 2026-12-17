@@ -1,0 +1,26 @@
+{
+  "name": "perfil-vivo-repo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w pagina",
+    "build": "npm run build -w pagina",
+    "tipos": "tsc --noEmit",
+    "teste": "vitest run",
+    "letras": "node packages/motor/ferramentas/assar-letras.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/overpass": "^5.3.1",
+    "@fontsource/overpass-mono": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "opentype.js": "^2.0.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

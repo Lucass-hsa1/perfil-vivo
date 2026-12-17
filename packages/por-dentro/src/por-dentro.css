@@ -1,0 +1,63 @@
+/* Padrão visual do "Por dentro". O amarelo é só dele: em todo projeto, amarelo = a máquina falando. */
+:root {
+  --pd-amarelo: #ffd21f;
+  --pd-preto: #101112;
+  --pd-cinza: #1b1d1f;
+  --pd-risco: #3a3d40;
+  --pd-claro: #e9e8e2;
+  --pd-medio: #a3a6a6;
+  --pd-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+.pd-interruptor {
+  display: inline-flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px 0 18px; border: 2px solid var(--pd-preto);
+  background: var(--pd-amarelo); color: var(--pd-preto); font: inherit; font-weight: 800; border-radius: 4px; cursor: pointer;
+}
+.pd-chave { width: 44px; height: 24px; border-radius: 3px; background: var(--pd-preto); position: relative; }
+.pd-chave::after { content: ''; position: absolute; inset: 4px auto 4px 4px; width: 16px; border-radius: 2px; background: #8c8f90; transition: transform .22s cubic-bezier(.3, 1.4, .5, 1), background .2s; }
+.pd-interruptor[aria-checked='true'] .pd-chave::after { transform: translateX(20px); background: var(--pd-amarelo); }
+.pd-interruptor:focus-visible, .pd-etapa:focus-visible, .pd pre:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.pd[hidden] { display: none; }
+.pd { color: var(--pd-claro); }
+.pd-regua { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 2px solid var(--pd-amarelo); background: var(--pd-preto); }
+.pd-etapa {
+  display: grid; gap: 7px; padding: 14px 16px 13px; text-align: left; font: inherit; color: var(--pd-amarelo); background: none; border: 0; cursor: pointer;
+}
+.pd-etapa + .pd-etapa { border-left: 2px solid var(--pd-amarelo); }
+.pd-etapa:hover { background: #2a2710; }
+.pd-etapa[aria-selected='true'] { background: var(--pd-amarelo); color: var(--pd-preto); }
+.pd-etapa-nome { font-size: 21px; font-weight: 800; line-height: 1.1; }
+.pd-medida { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; }
+.pd-medida b, .pd-itens { font: 500 13.5px/1.2 var(--pd-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pd-medida i { display: block; height: 6px; background: currentColor; transform: scaleX(var(--parte)); transform-origin: 0 50%; transition: transform .4s cubic-bezier(.2, .8, .3, 1); }
+.pd-kb i { opacity: .55; }
+.pd-resumo { margin: 18px 0 0; font-size: 18px; line-height: 1.45; max-width: 110ch; min-height: 1.45em; }
+.pd-seguido { margin-top: 34px; }
+.pd-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+.pd-titulo { margin: 0; font-size: 24px; font-weight: 800; color: var(--pd-amarelo); }
+.pd-dica { margin: 0; color: var(--pd-medio); font-size: 16px; }
+.pd-passos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin-top: 14px; border-top: 2px solid var(--pd-risco); }
+.pd-passo { padding: 12px 14px 0 16px; border-top: 4px solid transparent; margin-top: -2px; }
+.pd-passo.pd-agora { border-top-color: var(--pd-amarelo); }
+.pd-passo h3 { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--pd-medio); }
+.pd-passo.pd-agora h3 { color: var(--pd-amarelo); }
+.pd-passo pre { margin: 0; max-height: 236px; overflow: auto; font: 400 13px/1.6 var(--pd-mono); color: #c3c5c3; font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--pd-risco) transparent; }
+.pd-passo pre b { font-weight: 500; color: var(--pd-amarelo); }
+.pd-passo pre em { color: var(--pd-medio); }
+
+@media (max-width: 760px) {
+  .pd-regua { border-width: 2px; }
+  .pd-etapa { padding: 10px 8px; gap: 5px; }
+  .pd-etapa-nome { font-size: 16px; letter-spacing: -.01em; }
+  .pd-medida { grid-template-columns: 1fr; gap: 4px; }
+  .pd-medida b { font-size: 12.5px; }
+  .pd-medida i { height: 4px; }
+  .pd-itens { display: none; }
+  .pd-resumo { font-size: 17px; min-height: 2.9em; }
+  /* No celular, só a etapa escolhida na régua */
+  .pd-passos { grid-template-columns: 1fr; }
+  .pd-passo { display: none; padding: 12px 0 0; }
+  .pd-passo.pd-agora { display: block; }
+  .pd-passo pre { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .pd-chave::after, .pd-medida i { transition: none; } }

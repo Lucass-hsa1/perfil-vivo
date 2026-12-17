@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfil Vivo: cards animados para o seu README</title>
+<meta name="description" content="Digite um usuário do GitHub e receba a cidade das contribuições, o retrato em pontos e a rede de projetos em SVG animado.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23bf4432' d='M4 12h8v16H4z'/%3E%3Cpath fill='%23eebb78' d='M12 4h8v24h-8z'/%3E%3Cpath fill='%2317262b' d='M20 16h8v12h-8z'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topo">
+  <h1>Perfil Vivo</h1>
+  <div id="interruptor"></div>
+</header>
+<main>
+  <form id="busca" class="busca" novalidate>
+    <label for="login">github.com/</label>
+    <input id="login" name="u" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="90" aria-describedby="estado">
+    <button type="submit">Desenhar</button>
+  </form>
+  <p id="estado" class="estado" role="status"></p>
+
+  <div class="controles">
+    <div id="cards" class="abas" role="group" aria-label="Card"></div>
+    <div id="tema" class="opcoes" role="group" aria-label="Tema"></div>
+    <div id="tela" class="opcoes" role="group" aria-label="Tamanho"></div>
+    <div id="idioma" class="opcoes" role="group" aria-label="Idioma do card"></div>
+  </div>
+
+  <div id="palco" class="palco"><img id="parado" alt=""><img id="animado" alt=""><canvas id="marcas" aria-hidden="true"></canvas></div>
+  <div id="painel"></div>
+
+  <section class="levar">
+    <div>
+      <h2>Leve para o README</h2>
+      <div id="escolha" class="escolha" role="group" aria-label="Cards que vão no README"></div>
+      <label class="caixa"><input type="checkbox" id="ambos" checked><span>Trocar entre dia e noite conforme o tema de quem lê</span></label>
+      <div class="acoes">
+        <button id="baixar" type="button">Baixar os arquivos</button>
+        <button id="copiar" type="button" class="secundario">Copiar o código</button>
+      </div>
+      <p>Ponha a pasta <code>assets</code> no repositório do seu perfil e cole o código no <code>README.md</code>. Os números são os de hoje: para atualizar, gere de novo.</p>
+    </div>
+    <pre id="codigo" tabindex="0" aria-label="Código para o README"></pre>
+  </section>
+</main>
+<footer>
+  <p>Tudo é desenhado no seu navegador, sem cadastro e sem senha. Perfil e projetos vêm da API pública do GitHub. O calendário vem da <a href="https://github.com/grubersjoe/github-contributions-api">github-contributions-api</a>, porque o GitHub não deixa uma página ler o calendário direto.</p>
+</footer>
+<script type="module" src="/src/pagina.ts"></script>
+</body>
+</html>
