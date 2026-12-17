@@ -1,5 +1,7 @@
 # Perfil Vivo
 
+**[Abrir a página](https://lucasaraujo-dev.com/perfil-vivo/)**
+
 Digite um usuário do GitHub e receba cards animados para o README do seu perfil, feitos com os dados públicos dele. Sem cadastro e
 sem senha.
 
@@ -16,7 +18,7 @@ combinações.
 
 ## Pôr no seu perfil
 
-1. Abra a página (`npm install` e `npm run dev`), digite seu usuário e escolha os cards.
+1. Abra [a página](https://lucasaraujo-dev.com/perfil-vivo/), digite seu usuário e escolha os cards.
 2. Baixe os arquivos e ponha a pasta `assets` no repositório do seu perfil, aquele que tem o mesmo nome do seu usuário.
 3. Cole o código no `README.md`.
 
