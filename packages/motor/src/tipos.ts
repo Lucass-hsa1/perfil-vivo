@@ -30,10 +30,10 @@ export const LADO_FOTO = 64;
 
 export type Idioma = 'pt' | 'en';
 export type IdTema = 'noite' | 'dia';
-export type IdCor = 'porto' | 'mata' | 'uva' | 'tijolo' | 'jornal';
+export type IdCor = 'asfalto' | 'porto' | 'mata' | 'uva' | 'tijolo' | 'jornal';
 /** A técnica da foto no álbum. */
 export type IdFoto = 'reticula' | 'gravura' | 'cartaz' | 'bordado' | 'vitral';
-export type IdCard = 'mar' | 'disco' | 'album' | 'metro';
+export type IdCard = 'cidade' | 'retrato' | 'mar' | 'disco' | 'album' | 'metro';
 
 export interface Opcoes {
   tema?: IdTema;

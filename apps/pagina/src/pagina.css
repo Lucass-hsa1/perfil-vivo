@@ -74,7 +74,7 @@ a { color: inherit; text-underline-offset: 3px; }
   .controles { gap: 6px 22px; margin: 10px 0 14px; }
   .abas { flex-basis: 100%; }
   .opcoes { gap: 14px; }
-  .abas { gap: 20px; }
+  .abas { flex-wrap: wrap; gap: 2px 20px; }
   .ajustes { gap: 12px 30px; }
   .ajustes .opcoes { gap: 4px 14px; }
   #cor button { font-size: 16px; }

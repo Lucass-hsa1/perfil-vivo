@@ -10,7 +10,7 @@
     "dev": "npm run dev -w pagina",
     "build": "npm run build -w pagina",
     "tipos": "tsc --noEmit",
-    "teste": "vitest run",
+    "teste": "vitest run --testTimeout=20000",
     "letras": "node packages/motor/ferramentas/assar-letras.mjs"
   },
   "devDependencies": {

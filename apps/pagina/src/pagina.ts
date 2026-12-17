@@ -13,7 +13,7 @@ import { Palco } from './palco.ts';
 import { zipar } from './zip.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const CARDS: [IdCard, string][] = [['mar', 'Mar'], ['disco', 'Disco'], ['album', 'Álbum'], ['metro', 'Metrô']];
+const CARDS: [IdCard, string][] = [['mar', 'Mar'], ['cidade', 'Cidade'], ['disco', 'Disco'], ['album', 'Álbum'], ['retrato', 'Retrato'], ['metro', 'Metrô']];
 
 let perfil = exemplo as unknown as Perfil;
 let card: IdCard = 'mar';
@@ -43,6 +43,18 @@ const ETAPAS: Record<IdCard, Record<IdEtapa, [unidade: (v: number) => string, re
     posicoes: [(v) => n(v, 'peixe', 'peixes'), 'Cada dia com contribuição vira um peixe na coluna da sua semana. A soma da semana levanta a onda, em raiz quadrada, para a maior não achatar o resto.'],
     formas: [(v) => n(v, 'peça', 'peças'), 'O peixe é desenhado uma vez só e repetido com tamanho e cor diferentes. O dia recorde vira a baleia. Ainda está tudo parado.'],
     animacao: [(v) => n(v, 'animação', 'animações'), 'Só CSS e SMIL, que o GitHub aceita dentro de imagem. O barco segue a média das ondas vizinhas, senão cairia em cada vale.'],
+  },
+  cidade: {
+    dados: [(v) => n(v, 'dia', 'dias'), 'Chega uma lista com um número por dia. Aqui ela ganha semana, dia da semana, nível, recorde e sequência.'],
+    posicoes: [(v) => n(v, 'lote', 'lotes'), 'Cada dia vira um lote no chão inclinado. A altura é a raiz quadrada das contribuições, para o recorde não achatar o resto.'],
+    formas: [(v) => n(v, 'peça', 'peças'), 'Cada lote vira praça ou prédio, com três faces e janelas, pintado de trás para a frente. Ainda está tudo parado.'],
+    animacao: [(v) => n(v, 'animação', 'animações'), 'Os prédios sobem semana a semana, e luzes e carros ficam em laço. Fogos e neve são peças a mais por cima da mesma cidade.'],
+  },
+  retrato: {
+    dados: [(v) => n(v, 'ponto', 'pontos'), 'A foto vira 1.024 pontos. O motor reduz tudo a 20 cores e tira delas a cor de destaque do card.'],
+    posicoes: [(v) => n(v, 'ponto', 'pontos'), 'A fila é quebrada em 32 linhas de 32 pontos. A ficha ao lado se ajusta à quantidade de informação que a pessoa tem.'],
+    formas: [(v) => n(v, 'peça', 'peças'), 'Pontos vizinhos da mesma cor viram um traço só, picotado. As letras também são traços, por isso não há fonte para carregar.'],
+    animacao: [(v) => n(v, 'animação', 'animações'), 'Cada linha da foto se move sozinha: sintoniza como TV antiga, cai e empilha, ou acende quando o feixe passa.'],
   },
   disco: {
     dados: [(v) => n(v, 'dia', 'dias'), 'Os dias são separados em faixas, uma por mês, e cada faixa ganha a soma das contribuições.'],
@@ -112,6 +124,7 @@ function grupo<T extends string>(id: string, itens: [T, string][], atual: () => 
   return pintar;
 }
 const MOVIMENTOS: Record<string, string> = {
+  transito: 'Trânsito', fogos: 'Fogos', neve: 'Neve', sintonizar: 'Sintonizar', montar: 'Montar', varrer: 'Varrer',
   navegar: 'Navegar', tempestade: 'Tempestade', mergulho: 'Mergulho', tocar: 'Tocar', equalizador: 'Equalizador', arranhar: 'Arranhar',
   colar: 'Colar', virar: 'Virar', brilho: 'Brilho', trens: 'Trens', rush: 'Hora do rush', obra: 'Obra',
 };
@@ -124,7 +137,7 @@ function pintarMovimentos(): void {
 grupo('cards', CARDS, () => card, (v) => { card = v; pintarMovimentos(); });
 pintarMovimentos();
 grupo('foto', (Object.keys(TECNICAS) as IdFoto[]).map((t): [IdFoto, string] => [t, TECNICAS[t].nome]), () => foto, (v) => { foto = v; });
-const CORES: [IdCor, string][] = [['porto', 'Porto'], ['mata', 'Mata'], ['uva', 'Uva'], ['tijolo', 'Tijolo'], ['jornal', 'Jornal']];
+const CORES: [IdCor, string][] = [['porto', 'Porto'], ['mata', 'Mata'], ['uva', 'Uva'], ['tijolo', 'Tijolo'], ['asfalto', 'Asfalto'], ['jornal', 'Jornal']];
 grupo('cor', CORES, () => cor, (v) => { cor = v; pintarAmostras(); });
 function pintarAmostras(): void {
   [...$('cor').children].forEach((b, i) => {

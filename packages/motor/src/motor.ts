@@ -1,7 +1,9 @@
 import { album } from './cards/album.ts';
+import { cidade } from './cards/cidade.ts';
 import { disco } from './cards/disco.ts';
 import { mar } from './cards/mar.ts';
 import { metro } from './cards/metro.ts';
+import { retrato } from './cards/retrato.ts';
 import { FOTOS } from './foto.ts';
 import { Pincel } from './pincel.ts';
 import { sortear } from './sorteio.ts';
@@ -9,7 +11,7 @@ import { TEMAS } from './temas.ts';
 import { escapar } from './texto.ts';
 import type { Card, Contexto, IdCard, Marca, Opcoes, Peca, Perfil } from './tipos.ts';
 
-export const CARDS: Record<IdCard, Card> = { mar, disco, album, metro };
+export const CARDS: Record<IdCard, Card> = { mar, cidade, disco, album, retrato, metro };
 
 function contexto(card: IdCard, perfil: Perfil, o: Opcoes): Contexto {
   const { movimentos } = CARDS[card];

@@ -9,9 +9,11 @@ export interface Tema {
   areia: string;
   /** Seis cores que convivem: linguagens, meses e figurinhas. */
   linhas: string[];
+  /** Paredes da cidade, do dia mais calmo ao mais cheio. Sem isso, saem das outras cores. */
+  predios?: string[];
 }
 
-type Base = Pick<Tema, 'fundo' | 'texto' | 'destaque' | 'agua' | 'areia' | 'linhas'>;
+type Base = Pick<Tema, 'fundo' | 'texto' | 'destaque' | 'agua' | 'areia' | 'linhas' | 'predios'>;
 const montar = (id: IdTema, b: Base): Tema => ({
   id, ...b,
   texto2: misturar(b.texto, b.fundo, 0.2), suave: misturar(b.texto, b.fundo, 0.34), borda: misturar(b.texto, b.fundo, 0.84),
@@ -33,6 +35,10 @@ const BASES: Record<IdCor, Record<IdTema, Base>> = {
   tijolo: {
     noite: { fundo: '#431619', texto: '#ffece2', destaque: '#ffc2a6', agua: ['#a04740', '#2e0d10'], areia: '#22080a', linhas: ['#ffc2a6', '#8fd6e8', '#f5de83', '#ff8f9e', '#b9e08c', '#d9bcf2'] },
     dia: { fundo: '#f5c6b0', texto: '#42120f', destaque: '#a31a1c', agua: ['#e08a6c', '#9c3a30'], areia: '#fbe6c6', linhas: ['#a31a1c', '#175a78', '#7c5200', '#8c2a68', '#33661f', '#5a3c9c'] },
+  },
+  asfalto: {
+    noite: { fundo: '#0f1a24', texto: '#f3efe4', destaque: '#ffc24b', agua: ['#2c5a6b', '#0c1822'], areia: '#081017', linhas: ['#ff6b5a', '#3fb6e8', '#ffc24b', '#57c98a', '#c08cf0', '#f291b8'], predios: ['#3b5566', '#4b7480', '#b4654a', '#e0913f'] },
+    dia: { fundo: '#eef1ec', texto: '#17262b', destaque: '#b23a1c', agua: ['#7db4c6', '#2f6a80'], areia: '#e6dcbc', linhas: ['#d63a2b', '#0b76b8', '#a87000', '#1f8f55', '#7b4bb5', '#c2437d'], predios: ['#f4e3c1', '#eebb78', '#dd7750', '#bf4432'] },
   },
   jornal: {
     noite: { fundo: '#1b1b1b', texto: '#f4f4f2', destaque: '#ff5548', agua: ['#5a5a5a', '#141414'], areia: '#0c0c0c', linhas: ['#ff5548', '#cfcfcd', '#8f8f8d', '#ffa69f', '#b0b0ae', '#777775'] },
