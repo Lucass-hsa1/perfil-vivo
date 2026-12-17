@@ -1,1 +1,24 @@
-{ "name": "perfil-vivo-coleta", "version": "0.1.0", "type": "module", "license": "MIT", "exports": { ".": "./src/index.ts" } }
+{
+  "name": "perfil-vivo-coleta",
+  "version": "0.1.0",
+  "description": "Busca os dados públicos de um perfil do GitHub, no navegador ou no Node.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "perfil-vivo-fonte": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "perfil-vivo-motor": "0.1.0"
+  }
+}

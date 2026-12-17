@@ -1,1 +1,25 @@
-{ "name": "por-dentro", "version": "0.1.0", "type": "module", "license": "MIT", "exports": { ".": "./src/index.ts", "./estilo.css": "./src/por-dentro.css" } }
+{
+  "name": "por-dentro",
+  "version": "0.1.0",
+  "description": "Painel que mostra, ao vivo, o que cada etapa do seu código está fazendo.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "perfil-vivo-fonte": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./estilo.css": "./src/por-dentro.css"
+  },
+  "files": [
+    "dist",
+    "src/por-dentro.css"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  }
+}

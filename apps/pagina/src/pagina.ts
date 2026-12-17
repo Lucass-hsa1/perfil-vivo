@@ -6,7 +6,7 @@ import '@fontsource/jetbrains-mono/latin-500.css';
 import 'por-dentro/estilo.css';
 import './pagina.css';
 import { coletar, ErroColeta, lerLogin, pontilhar } from 'perfil-vivo-coleta';
-import { CARDS as MOTOR, gerar, LADO_FOTO, numero, rastrear, TEMAS, type IdCard, type IdCor, type IdEtapa, type IdFoto, type Idioma, type IdTema, type Perfil, type Rastro } from 'perfil-vivo-motor';
+import { arquivos, CARDS as MOTOR, codigoReadme, LADO_FOTO, numero, rastrear, TEMAS, workflow, type IdCard, type IdCor, type IdEtapa, type IdFoto, type Idioma, type IdTema, type Perfil, type Rastro, type Receita } from 'perfil-vivo-motor';
 import { PorDentro } from 'por-dentro';
 import exemplo from './exemplo.json';
 import { Palco } from './palco.ts';
@@ -111,17 +111,16 @@ function desenhar(): void {
   escreverCodigo();
 }
 
-function grupo<T extends string>(id: string, itens: [T, string][], atual: () => T, mudar: (v: T) => void): () => void {
+function grupo<T extends string>(id: string, itens: [T, string][], atual: () => T, mudar: (v: T) => void, depois: () => void = desenhar): void {
   const pintar = () => [...$(id).children].forEach((b, i) => b.setAttribute('aria-pressed', String(itens[i][0] === atual())));
   $(id).append(...itens.map(([v, nome]) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = nome;
-    b.addEventListener('click', () => { mudar(v); pintar(); desenhar(); });
+    b.addEventListener('click', () => { mudar(v); pintar(); depois(); });
     return b;
   }));
   pintar();
-  return pintar;
 }
 const MOVIMENTOS: Record<string, string> = {
   transito: 'Trânsito', fogos: 'Fogos', neve: 'Neve', sintonizar: 'Sintonizar', montar: 'Montar', varrer: 'Varrer',
@@ -153,21 +152,23 @@ grupo('idioma', [['pt', 'Português'], ['en', 'English']], () => idioma, (v) => 
 
 // ─── Levar para o README ─────────────────────────────────────────────────────
 
-const temas = (): IdTema[] => ($<HTMLInputElement>('ambos').checked ? ['dia', 'noite'] : [tema]);
-const escolhidos = () => CARDS.map(([id]) => id).filter((id) => levar.has(id));
+/** Endereço da Action. Muda junto com o nome do projeto. */
+const ACAO = 'Lucass-hsa1/perfil-vivo@v1';
+type Arquivo = 'readme' | 'diario';
+let vendo: Arquivo = 'readme';
 
-function codigo(): string {
-  const alt = (id: IdCard) => /<title>([^<]*)/.exec(gerar(id, perfil, { idioma, animado: false }))?.[1] ?? '';
-  return escolhidos().map((id) => {
-    const a = (t: IdTema, cel: boolean) => `assets/${id}-${t}${cel ? '-cel' : ''}.svg`, base = temas()[0];
-    const fontes = temas().length > 1
-      ? [['(prefers-color-scheme: dark) and (max-width: 600px)', a('noite', true)], ['(prefers-color-scheme: dark)', a('noite', false)], ['(max-width: 600px)', a('dia', true)]]
-      : [['(max-width: 600px)', a(base, true)]];
-    return `<picture>\n${fontes.map(([m, s]) => `  <source media="${m}" srcset="${s}">`).join('\n')}\n  <img src="${a(base, false)}" width="100%" alt="${alt(id)}">\n</picture>`;
-  }).join('\n\n');
-}
+const receita = (): Receita => ({
+  cards: CARDS.filter(([id]) => levar.has(id)).map(([id]) => ({ id, movimento: movimento[id] })),
+  cor, foto, idioma, pasta: 'assets', temas: $<HTMLInputElement>('ambos').checked ? ['dia', 'noite'] : [tema],
+});
+const codigo = (): string => (vendo === 'readme' ? codigoReadme(perfil, receita()) : workflow(receita(), ACAO));
+const AJUDA: Record<Arquivo, string> = {
+  readme: 'Ponha a pasta <code>assets</code> no repositório do seu perfil, que é o que tem o seu nome de usuário, e cole este código no <code>README.md</code>.',
+  diario: 'Com este arquivo em <code>.github/workflows/perfil-vivo.yml</code>, o GitHub redesenha os cards todo dia com os números novos. Para não esperar, abra a aba Actions do repositório e aperte Run workflow.',
+};
 function escreverCodigo(): void {
-  $('codigo').textContent = codigo() || 'Escolha pelo menos um card.';
+  $('codigo').textContent = levar.size ? codigo() : 'Escolha pelo menos um card.';
+  $('ajuda').innerHTML = AJUDA[vendo];
   for (const b of ['baixar', 'copiar']) $<HTMLButtonElement>(b).disabled = !levar.size;
 }
 $('escolha').append(...CARDS.map(([id, nome]) => {
@@ -182,6 +183,7 @@ $('escolha').append(...CARDS.map(([id, nome]) => {
   l.append(c, s);
   return l;
 }));
+grupo<Arquivo>('arquivo', [['readme', 'README.md'], ['diario', 'Atualizar todo dia']], () => vendo, (v) => { vendo = v; }, escreverCodigo);
 $('ambos').addEventListener('change', escreverCodigo);
 const avisar = (b: HTMLElement, texto: string) => {
   const antes = b.dataset.texto ?? (b.dataset.texto = b.textContent!);
@@ -195,11 +197,12 @@ $('copiar').addEventListener('click', async () => {
   }
 });
 $('baixar').addEventListener('click', () => {
-  const arquivos = escolhidos().flatMap((id) => temas().flatMap((t) => [false, true].map((cel) => ({
-    nome: `assets/${id}-${t}${cel ? '-cel' : ''}.svg`, texto: gerar(id, perfil, { tema: t, cor, movimento: movimento[id], foto, celular: cel, idioma }),
-  }))));
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(zipar([...arquivos, { nome: 'codigo-do-readme.md', texto: codigo() + '\n' }]));
+  a.href = URL.createObjectURL(zipar([
+    ...arquivos(perfil, receita()),
+    { nome: 'codigo-do-readme.md', texto: codigoReadme(perfil, receita()) + '\n' },
+    { nome: '.github/workflows/perfil-vivo.yml', texto: workflow(receita(), ACAO) },
+  ]));
   a.download = `perfil-vivo-${perfil.login}.zip`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);

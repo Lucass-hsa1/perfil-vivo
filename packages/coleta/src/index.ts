@@ -22,9 +22,10 @@ export interface OpcoesColeta {
   calendario?: 'github' | 'api-aberta';
   /** Opcional: só para aumentar o limite (o GITHUB_TOKEN da Action). Nunca precisa de acesso a repositório privado. */
   token?: string;
+  /** Endereços do GitHub. Só mudam no GitHub Enterprise e nos testes. */
+  api?: string;
+  site?: string;
 }
-
-const API = 'https://api.github.com';
 
 /** Aceita "torvalds", "@torvalds" e "https://github.com/torvalds/linux". */
 export function lerLogin(entrada: string): string {
@@ -44,7 +45,7 @@ async function pegar(url: string, o: OpcoesColeta, cabecalhos: Record<string, st
   if (r.status === 429 || (r.status === 403 && (r.headers.get('x-ratelimit-remaining') === '0' || r.headers.has('retry-after')))) {
     const reset = Number(r.headers.get('x-ratelimit-reset')), espera = Number(r.headers.get('retry-after'));
     const volta = reset ? new Date(reset * 1000) : new Date(Date.now() + (espera || 60) * 1000);
-    throw new ErroColeta('limite', 'O limite de consultas sem login do GitHub acabou por enquanto.', volta);
+    throw new ErroColeta('limite', 'O limite de consultas do GitHub acabou por enquanto.', volta);
   }
   if (!r.ok) throw new ErroColeta('rede', `O GitHub respondeu com erro ${r.status}.`);
   return r;
@@ -77,7 +78,7 @@ async function calendario(login: string, o: OpcoesColeta): Promise<Perfil['dias'
     if (!Array.isArray(r?.contributions)) throw new ErroColeta('formato', 'O calendário veio num formato que eu não conheço.');
     return r.contributions.map((c: any): [string, number] => [String(c.date), Number(c.count) || 0]);
   }
-  return lerCalendario(await (await pegar(`https://github.com/users/${login}/contributions`, o, { 'accept-language': 'en' })).text());
+  return lerCalendario(await (await pegar(`${o.site || 'https://github.com'}/users/${login}/contributions`, o, { 'accept-language': 'en' })).text());
 }
 
 const paraRepo = (r: any): Repo => ({
@@ -90,6 +91,7 @@ export interface Coletado { perfil: Perfil; fotoUrl: string }
 /** Três consultas públicas: perfil, projetos e calendário. A foto vem à parte, porque abrir imagem depende do ambiente. */
 export async function coletar(entrada: string, o: OpcoesColeta = {}): Promise<Coletado> {
   const login = lerLogin(entrada);
+  const API = o.api || 'https://api.github.com';
   const u = await json(`${API}/users/${login}`, o);
   if (u.type !== 'User') throw new ErroColeta('organizacao', 'Isso é uma organização. O calendário de contribuições só existe em perfil de pessoa.');
   // Acima de 100 projetos, uma página só não basta: pede os 100 com mais estrelas pela busca

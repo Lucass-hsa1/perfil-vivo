@@ -3,7 +3,8 @@
     "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "strict": true, "noUncheckedIndexedAccess": false, "noUnusedLocals": true, "noUnusedParameters": true,
     "skipLibCheck": true, "noEmit": true, "isolatedModules": true, "allowImportingTsExtensions": true,
+    "customConditions": ["perfil-vivo-fonte"],
     "types": ["vite/client", "node"]
   },
-  "include": ["packages/*/src", "packages/*/testes", "apps/*/src"]
+  "include": ["packages/*/src", "packages/*/testes", "apps/*/src", "*.ts", "apps/*/vite.config.ts", "packages/*/vite.config.ts"]
 }

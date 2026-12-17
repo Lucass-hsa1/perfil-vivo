@@ -1,0 +1,17 @@
+name: Testes
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run tipos
+      - run: npm run build
+      - name: O arquivo da Action está em dia com o código
+        run: git diff --exit-code -- packages/acao/pronta
+      - run: npm run teste

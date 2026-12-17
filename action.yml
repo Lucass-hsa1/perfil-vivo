@@ -1,0 +1,35 @@
+name: Perfil Vivo
+description: Redesenha os cards animados do seu perfil com os números do dia.
+author: Lucas Araújo
+branding: { icon: activity, color: yellow }
+inputs:
+  usuario:
+    description: Usuário do GitHub. Sem isso, o dono do repositório.
+    default: ${{ github.repository_owner }}
+  cards:
+    description: Quais cards, separados por vírgula. Para escolher o movimento, use card:movimento (cidade:neve).
+    default: mar, cidade, disco, album, retrato, metro
+  cor:
+    description: porto, mata, uva, tijolo, asfalto ou jornal
+    default: porto
+  foto:
+    description: "Estilo da foto do álbum: vitral, cartaz, reticula, gravura ou bordado"
+    default: vitral
+  luz:
+    description: ambas (acompanha o tema de quem lê), dia ou noite
+    default: ambas
+  idioma:
+    description: pt ou en
+    default: pt
+  pasta:
+    description: Onde gravar os SVG
+    default: assets
+  readme:
+    description: Arquivo com as marcas perfil-vivo. Use "nenhum" para não mexer nele.
+    default: README.md
+  token:
+    description: Só aumenta o limite de consultas. O token do próprio workflow basta, nunca use um com acesso a repositório privado.
+    default: ${{ github.token }}
+runs:
+  using: node24
+  main: packages/acao/pronta/index.mjs

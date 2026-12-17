@@ -8,10 +8,15 @@
   ],
   "scripts": {
     "dev": "npm run dev -w pagina",
-    "build": "npm run build -w pagina",
+    "build": "npm run pacotes && npm run acao && npm run build -w pagina",
+    "pacotes": "npm run build -w perfil-vivo-motor && npm run build -w perfil-vivo-coleta && npm run build -w por-dentro",
+    "acao": "npm run build -w perfil-vivo-acao",
     "tipos": "tsc --noEmit",
-    "teste": "vitest run --testTimeout=20000",
-    "letras": "node packages/motor/ferramentas/assar-letras.mjs"
+    "teste": "vitest run",
+    "ensaiar": "node --conditions=perfil-vivo-fonte ferramentas/ensaiar.mjs",
+    "medir": "node --conditions=perfil-vivo-fonte ferramentas/medir.mjs",
+    "letras": "node packages/motor/ferramentas/assar-letras.mjs",
+    "docs": "node --conditions=perfil-vivo-fonte ferramentas/desenhar-docs.mjs"
   },
   "devDependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
@@ -21,6 +26,8 @@
     "opentype.js": "^2.0.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
-    "vitest": "^5.1.2"
-  }
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
+  },
+  "license": "MIT"
 }
