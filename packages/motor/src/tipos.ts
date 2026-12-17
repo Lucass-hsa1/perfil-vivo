@@ -30,10 +30,14 @@ export const LADO_FOTO = 32;
 
 export type Idioma = 'pt' | 'en';
 export type IdTema = 'noite' | 'dia';
-export type IdCard = 'cidade' | 'retrato' | 'metro';
+export type IdCor = 'porto' | 'mata' | 'uva' | 'tijolo' | 'jornal';
+export type IdCard = 'mar' | 'disco' | 'album' | 'metro';
 
 export interface Opcoes {
   tema?: IdTema;
+  cor?: IdCor;
+  /** Um dos `movimentos` do card. Sem isso, ou com nome que o card não conhece, vale o primeiro. */
+  movimento?: string;
   /** Arte de 640 px com letra grande, para o <source media="(max-width: 600px)"> do README. */
   celular?: boolean;
   idioma?: Idioma;
@@ -43,10 +47,11 @@ export interface Opcoes {
 
 export interface Contexto {
   tema: Tema;
+  movimento: string;
   celular: boolean;
   idioma: Idioma;
   pincel: Pincel;
-  /** Sorteio com semente no login: a mesma pessoa tem sempre a mesma cidade. */
+  /** Sorteio com semente no login: a mesma pessoa tem sempre o mesmo desenho. */
   sorteio: () => number;
 }
 
@@ -67,12 +72,16 @@ export interface Marca {
   lista: [number, number];
   lugar: [number, number] | null;
   altura?: number;
+  /** Tamanho do ponto na etapa de posições. */
+  raio?: number;
   /** Tamanho da letra na lista crua. */
   tam?: number;
 }
 
 export interface Card<D = any, P = any> {
   id: IdCard;
+  /** As animações que o card sabe fazer; a primeira é a padrão. */
+  movimentos: readonly string[];
   /** 1. Dados: escolhe, conta e resume o que veio do perfil. */
   dados(perfil: Perfil, ctx: Contexto): D;
   /** 2. Posições: só conta, nenhum desenho. */

@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS, curto, escapar, gerar, numero, rastrear, type IdCard, type IdTema, type Idioma, type Perfil } from '../src/index.ts';
+import { CARDS, CORES, curto, escapar, gerar, numero, rastrear, type IdCard, type IdTema, type Idioma, type Perfil } from '../src/index.ts';
 import { metro } from '../src/cards/metro.ts';
+import { contraste } from '../src/cor.ts';
 import { Pincel } from '../src/pincel.ts';
 import { sortear } from '../src/sorteio.ts';
 import { TEMAS } from '../src/temas.ts';
 import { pessoa } from './ajuda.ts';
 
 const IDS = Object.keys(CARDS) as IdCard[];
-const todas = (p: Perfil) => IDS.flatMap((id) => (['noite', 'dia'] as IdTema[]).flatMap((tema) => [false, true].flatMap((celular) =>
-  (['pt', 'en'] as Idioma[]).map((idioma) => ({ nome: `${id} ${tema} ${celular ? 'cel' : 'pc'} ${idioma}`, svg: gerar(id, p, { tema, celular, idioma }) })))));
+const todas = (p: Perfil) => IDS.flatMap((id) => CARDS[id].movimentos.flatMap((movimento) => (['noite', 'dia'] as IdTema[]).flatMap((tema) => [false, true].flatMap((celular) =>
+  (['pt', 'en'] as Idioma[]).map((idioma) => ({ nome: `${id} ${movimento} ${tema} ${celular ? 'cel' : 'pc'} ${idioma}`, svg: gerar(id, p, { tema, movimento, celular, idioma }) }))))));
 
 /** Confere se as marcações abrem e fecham na ordem, se não há "&" solto nem id repetido ou usado sem existir. */
 function conferirXml(svg: string): void {
@@ -64,16 +65,32 @@ describe('todos os cards', () => {
   });
 
   it('foto com formato errado cai no desenho do login', () => {
-    expect(gerar('retrato', pessoa({ foto: '"/><script>' }))).toBe(gerar('retrato', pessoa()));
+    expect(gerar('album', pessoa({ foto: '"/><script>' }))).toBe(gerar('album', pessoa()));
   });
 
   it('sem animação não sobra movimento', () => {
-    for (const id of IDS) expect(gerar(id, pessoa(), { animado: false })).not.toMatch(/animat|@keyframes|<set/);
+    for (const id of IDS) for (const movimento of CARDS[id].movimentos) expect(gerar(id, pessoa(), { movimento, animado: false })).not.toMatch(/animat|@keyframes|<set/);
+  });
+
+  it('cada movimento e cada cor dão um desenho diferente, e nome desconhecido cai no padrão', () => {
+    for (const id of IDS) {
+      const { movimentos } = CARDS[id];
+      expect(new Set(movimentos.map((movimento) => gerar(id, pessoa(), { movimento }))).size).toBe(movimentos.length);
+      expect(new Set(CORES.flatMap((cor) => (['noite', 'dia'] as IdTema[]).map((tema) => gerar(id, pessoa(), { cor, tema })))).size).toBe(CORES.length * 2);
+      expect(gerar(id, pessoa(), { movimento: '"><script>', cor: 'nada' as never })).toBe(gerar(id, pessoa()));
+    }
+  });
+
+  it('texto legível em toda combinação de cor', () => {
+    for (const cor of CORES) for (const t of Object.values(TEMAS[cor])) {
+      for (const c of [t.texto, t.texto2, t.destaque]) expect(contraste(c, t.fundo)).toBeGreaterThan(4.5);
+      for (const c of [t.suave, ...t.linhas]) expect(contraste(c, t.fundo), `${cor} ${t.id} ${c}`).toBeGreaterThan(3);
+    }
   });
 });
 
 describe('metrô', () => {
-  const ctx = (celular: boolean) => ({ tema: TEMAS.noite, celular, idioma: 'pt' as const, pincel: new Pincel(), sorteio: sortear('x') });
+  const ctx = (celular: boolean) => ({ tema: TEMAS.porto.noite, movimento: 'trens', celular, idioma: 'pt' as const, pincel: new Pincel(), sorteio: sortear('x') });
   for (const celular of [false, true]) for (const n of [1, 2, 7, 24, 60, 100]) it(`${n} projetos, ${celular ? 'celular' : 'computador'}: estações em ordem, dentro da tela e sem linha cruzada`, () => {
     const c = ctx(celular), d = metro.dados(pessoa({}, n), c), p = metro.posicoes(d, c);
     for (const t of p.trilhos) {

@@ -6,22 +6,25 @@ import '@fontsource/jetbrains-mono/latin-500.css';
 import 'por-dentro/estilo.css';
 import './pagina.css';
 import { coletar, ErroColeta, lerLogin, pontilhar } from 'perfil-vivo-coleta';
-import { gerar, LADO_FOTO, numero, rastrear, type IdCard, type IdEtapa, type Idioma, type IdTema, type Perfil, type Rastro } from 'perfil-vivo-motor';
+import { CARDS as MOTOR, gerar, LADO_FOTO, numero, rastrear, TEMAS, type IdCard, type IdCor, type IdEtapa, type Idioma, type IdTema, type Perfil, type Rastro } from 'perfil-vivo-motor';
 import { PorDentro } from 'por-dentro';
 import exemplo from './exemplo.json';
 import { Palco } from './palco.ts';
 import { zipar } from './zip.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const CARDS: [IdCard, string][] = [['cidade', 'Cidade'], ['retrato', 'Retrato'], ['metro', 'Metrô']];
+const CARDS: [IdCard, string][] = [['mar', 'Mar'], ['disco', 'Disco'], ['album', 'Álbum'], ['metro', 'Metrô']];
 
 let perfil = exemplo as unknown as Perfil;
-let card: IdCard = 'cidade';
+let card: IdCard = 'mar';
+let cor: IdCor = 'porto';
+/** O movimento escolhido em cada card. */
+const movimento = Object.fromEntries(CARDS.map(([id]) => [id, MOTOR[id].movimentos[0]])) as Record<IdCard, string>;
 let tema: IdTema = 'noite';
 let celular = matchMedia('(max-width: 600px)').matches;
 let idioma: Idioma = 'pt';
 let rastro: Rastro;
-const levar = new Set<IdCard>(['cidade', 'retrato', 'metro']);
+const levar = new Set<IdCard>(CARDS.map(([id]) => id));
 
 // ─── Por dentro ──────────────────────────────────────────────────────────────
 
@@ -34,23 +37,29 @@ const dentro = new PorDentro({
 });
 const n = (v: number, um: string, varios: string) => `${numero(v, 'pt')} ${v === 1 ? um : varios}`;
 const ETAPAS: Record<IdCard, Record<IdEtapa, [unidade: (v: number) => string, resumo: string]>> = {
-  cidade: {
-    dados: [(v) => n(v, 'dia', 'dias'), 'Chega uma lista com um número por dia. Aqui ela ganha semana, dia da semana, nível, recorde e sequência.'],
-    posicoes: [(v) => n(v, 'lote', 'lotes'), 'Cada dia vira um lote no chão inclinado. A altura é a raiz quadrada das contribuições, para o recorde não achatar o resto.'],
-    formas: [(v) => n(v, 'peça', 'peças'), 'Cada lote vira praça ou prédio, com três faces e janelas, pintado de trás para a frente. Ainda está tudo parado.'],
-    animacao: [(v) => n(v, 'animação', 'animações'), 'Só CSS e SMIL, que o GitHub aceita dentro de imagem. Os prédios sobem semana a semana, e luzes e carros ficam em laço.'],
+  mar: {
+    dados: [(v) => n(v, 'dia', 'dias'), 'Chega uma lista com um número por dia. Aqui ela ganha semana, dia da semana, recorde, sequência e a soma de cada semana.'],
+    posicoes: [(v) => n(v, 'peixe', 'peixes'), 'Cada dia com contribuição vira um peixe na coluna da sua semana. A soma da semana levanta a onda, em raiz quadrada, para a maior não achatar o resto.'],
+    formas: [(v) => n(v, 'peça', 'peças'), 'O peixe é desenhado uma vez só e repetido com tamanho e cor diferentes. O dia recorde vira a baleia. Ainda está tudo parado.'],
+    animacao: [(v) => n(v, 'animação', 'animações'), 'Só CSS e SMIL, que o GitHub aceita dentro de imagem. O barco segue a média das ondas vizinhas, senão cairia em cada vale.'],
   },
-  retrato: {
-    dados: [(v) => n(v, 'ponto', 'pontos'), 'A foto chega como uma fila de 1.024 cores. O motor reduz a fila a 20 cores e tira dela a cor de destaque do card.'],
-    posicoes: [(v) => n(v, 'ponto', 'pontos'), 'A fila é quebrada em 32 linhas de 32 pontos. A ficha ao lado se ajusta à quantidade de informação que a pessoa tem.'],
-    formas: [(v) => n(v, 'peça', 'peças'), 'Pontos vizinhos da mesma cor viram um traço só, picotado. As letras também são traços, por isso não há fonte para carregar.'],
-    animacao: [(v) => n(v, 'animação', 'animações'), 'Cada linha entra fora do lugar e sintoniza, como TV antiga. Depois algumas linhas tremem de vez em quando.'],
+  disco: {
+    dados: [(v) => n(v, 'dia', 'dias'), 'Os dias são separados em faixas, uma por mês, e cada faixa ganha a soma das contribuições.'],
+    posicoes: [(v) => n(v, 'sulco', 'sulcos'), 'O dia do ano vira ângulo e o número de contribuições vira distância do centro. Uma volta completa é o ano inteiro.'],
+    formas: [(v) => n(v, 'peça', 'peças'), 'Um traço por dia, na cor do mês, mais o selo, o braço e a lista de faixas. As letras também são traços, por isso não há fonte para carregar.'],
+    animacao: [(v) => n(v, 'animação', 'animações'), 'O disco gira num grupo só. Em Tocar, a lista acende o mês que está passando embaixo da agulha.'],
+  },
+  album: {
+    dados: [(v) => n(v, 'ponto', 'pontos'), 'A foto chega como uma fila de 1.024 cores. O motor guarda só o quanto cada ponto é escuro e escolhe os seis números que a pessoa tem para mostrar.'],
+    posicoes: [(v) => n(v, 'ponto', 'pontos'), 'A fila vira 32 linhas de 32 pontos, com linhas alternadas deslocadas, como na gráfica. Quanto mais escuro, maior o ponto.'],
+    formas: [(v) => n(v, 'peça', 'peças'), 'Uma tinta só: pontos do mesmo tamanho viram um traço único. As figurinhas são coladas meio tortas, sempre do mesmo jeito para a mesma pessoa.'],
+    animacao: [(v) => n(v, 'animação', 'animações'), 'As figurinhas chegam uma a uma nas vagas. Os outros movimentos mostram o verso ou passam um brilho holográfico.'],
   },
   metro: {
     dados: [(v) => n(v, 'projeto', 'projetos'), 'Os projetos são agrupados por linguagem. Ficam as linguagens com mais projetos e, em cada uma, os de mais estrelas. Em cinza, os que ficaram de fora.'],
     posicoes: [(v) => n(v, 'estação', 'estações'), 'O tempo estica onde há muito projeto. A linha mais antiga sai por fora, o que evita cruzamento, e nome que encostaria em outro é retirado.'],
     formas: [(v) => n(v, 'peça', 'peças'), 'Linhas, estações, nomes e placas. Trecho pontilhado é linguagem sem movimento há mais de um ano.'],
-    animacao: [(v) => n(v, 'animação', 'animações'), 'As linhas se desenham a partir da estação central, as estações abrem na ordem do tempo e os trens vão e voltam.'],
+    animacao: [(v) => n(v, 'animação', 'animações'), 'As linhas se desenham a partir da estação central, as estações abrem na ordem do tempo e os trens vão e voltam. Em Obra, a escavação anda no mesmo passo em todas as linhas.'],
   },
 };
 const NOMES: Record<IdEtapa, string> = { dados: 'Dados', posicoes: 'Posições', formas: 'Formas', animacao: 'Animação' };
@@ -65,7 +74,7 @@ palco.aoEscolher = seguir;
 
 /** Com o painel fechado roda uma vez só; aberto, repete para medir direito. */
 function rodar(): void {
-  rastro = rastrear(card, perfil, { tema, celular, idioma }, dentro.ligado ? 15 : 1);
+  rastro = rastrear(card, perfil, { tema, cor, movimento: movimento[card], celular, idioma }, dentro.ligado ? 15 : 1);
   palco.mostrar(rastro);
   dentro.medir(rastro.etapas.map((e) => {
     const [unidade, resumo] = ETAPAS[card][e.id];
@@ -92,8 +101,28 @@ function grupo<T extends string>(id: string, itens: [T, string][], atual: () => 
   pintar();
   return pintar;
 }
-grupo('cards', CARDS, () => card, (v) => { card = v; });
-grupo('tema', [['noite', 'Noite'], ['dia', 'Dia']], () => tema, (v) => { tema = v; });
+const MOVIMENTOS: Record<string, string> = {
+  navegar: 'Navegar', tempestade: 'Tempestade', mergulho: 'Mergulho', tocar: 'Tocar', equalizador: 'Equalizador', arranhar: 'Arranhar',
+  colar: 'Colar', virar: 'Virar', brilho: 'Brilho', trens: 'Trens', rush: 'Hora do rush', obra: 'Obra',
+};
+/** Cada card tem os seus movimentos, então esse grupo é refeito quando o card muda. */
+function pintarMovimentos(): void {
+  $('movimento').replaceChildren();
+  grupo('movimento', MOTOR[card].movimentos.map((m): [string, string] => [m, MOVIMENTOS[m] ?? m]), () => movimento[card], (v) => { movimento[card] = v; });
+}
+grupo('cards', CARDS, () => card, (v) => { card = v; pintarMovimentos(); });
+pintarMovimentos();
+const CORES: [IdCor, string][] = [['porto', 'Porto'], ['mata', 'Mata'], ['uva', 'Uva'], ['tijolo', 'Tijolo'], ['jornal', 'Jornal']];
+grupo('cor', CORES, () => cor, (v) => { cor = v; pintarAmostras(); });
+function pintarAmostras(): void {
+  [...$('cor').children].forEach((b, i) => {
+    const a = b.querySelector<HTMLElement>('.amostra') ?? b.insertBefore(document.createElement('span'), b.firstChild), t = TEMAS[CORES[i][0]][tema];
+    a.className = 'amostra';
+    a.style.background = `linear-gradient(90deg, ${t.fundo} 50%, ${t.destaque} 50%)`;
+  });
+}
+grupo('tema', [['noite', 'Noite'], ['dia', 'Dia']], () => tema, (v) => { tema = v; pintarAmostras(); });
+pintarAmostras();
 grupo('tela', [['pc', 'Computador'], ['cel', 'Celular']], () => (celular ? 'cel' : 'pc'), (v) => { celular = v === 'cel'; });
 grupo('idioma', [['pt', 'Português'], ['en', 'English']], () => idioma, (v) => { idioma = v; });
 
@@ -142,7 +171,7 @@ $('copiar').addEventListener('click', async () => {
 });
 $('baixar').addEventListener('click', () => {
   const arquivos = escolhidos().flatMap((id) => temas().flatMap((t) => [false, true].map((cel) => ({
-    nome: `assets/${id}-${t}${cel ? '-cel' : ''}.svg`, texto: gerar(id, perfil, { tema: t, celular: cel, idioma }),
+    nome: `assets/${id}-${t}${cel ? '-cel' : ''}.svg`, texto: gerar(id, perfil, { tema: t, cor, movimento: movimento[id], celular: cel, idioma }),
   }))));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(zipar([...arquivos, { nome: 'codigo-do-readme.md', texto: codigo() + '\n' }]));

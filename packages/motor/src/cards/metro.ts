@@ -18,6 +18,7 @@ const T = {
 
 export const metro: Card<Dados, Pos> = {
   id: 'metro',
+  movimentos: ['trens', 'rush', 'obra'],
 
   dados(perfil, ctx) {
     const maxLinhas = ctx.celular ? 4 : 5, maxEst = ctx.celular ? 4 : 7;
@@ -189,25 +190,50 @@ export const metro: Card<Dados, Pos> = {
     return { pecas, css: 'path[stroke]{fill:none}' };
   },
 
-  animacao(d, p) {
-    const dur = 1700;
+  animacao(d, p, ctx) {
+    const mov = ctx.movimento, dur = 1700, OBRA = 18, FIM = 0.72;
+    const alvo = mov === 'obra' ? d.linhas.flatMap((l, i) => l.estacoes.map((_, k) => ({ i, k }))) : [];
+    // Na obra a frente de escavação anda por igual na linha: dá para saber em que instante ela passa por cada estação
+    const quando = (i: number, x: number) => {
+      const t = p.trilhos[i], quina = Math.abs(t.y - t.yHub) * (Math.SQRT2 - 1);
+      return ((x - p.hub[0] + quina) / (t.para - p.hub[0] + quina)) * FIM * 100;
+    };
     return {
       css: `.t{stroke-dasharray:1;animation:t ${dur}ms cubic-bezier(.5,0,.2,1) both}@keyframes t{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}`
         + `.o{transform-box:fill-box;transform-origin:center;animation:o .45s cubic-bezier(.2,1.6,.4,1) both}@keyframes o{from{opacity:0;transform:scale(.6)}}`
-        + `.v{animation:v .6s ease both}@keyframes v{from{opacity:0}}`,
+        + `.v{animation:v .6s ease both}@keyframes v{from{opacity:0}}`
+        + (mov === 'rush' ? `.p{transform-box:fill-box;transform-origin:center;animation:p 2.4s ease-out infinite}@keyframes p{from{transform:scale(1);opacity:.9}70%,to{transform:scale(2.9);opacity:0}}` : '')
+        + (mov === 'obra' ? `.ob{stroke-dasharray:1;animation:ob ${OBRA}s linear infinite}@keyframes ob{0%{stroke-dashoffset:1;opacity:1}${FIM * 100}%,96%{stroke-dashoffset:0;opacity:1}99%,100%{stroke-dashoffset:0;opacity:0}}`
+          + alvo.map(({ i, k }) => { const a = quando(i, p.trilhos[i].paradas[k].x); return `@keyframes e${i}_${k}{0%,${n1(a)}%{opacity:0}${n1(a + 1.5)}%,96%{opacity:1}99%,100%{opacity:0}}`; }).join('') : ''),
       vestir(q) {
         const atraso = (ms: number) => `style="animation-delay:${Math.round(ms)}ms"`;
         const noX = (x: number) => 350 + ((x - p.hub[0]) / (p.fim - p.hub[0])) * dur * 0.8;
         switch (q.tipo) {
-          case 'trilho': return d.linhas.length ? q.svg.replace('<path', `<path class="t" pathLength="1" ${atraso(250 + q.ordem! * 90)}`) : q.svg;
+          case 'trilho':
+            if (!d.linhas.length) return q.svg;
+            return mov === 'obra' ? `<g opacity=".16">${q.svg}</g>` + q.svg.replace('<path', '<path class="ob" pathLength="1"') : q.svg.replace('<path', `<path class="t" pathLength="1" ${atraso(250 + q.ordem! * 90)}`);
           case 'morto': return `<g class="v" ${atraso(1900)}>${q.svg}</g>`;
-          case 'estacao': return `<g class="o" ${atraso(noX(q.ordem!))}>${q.svg}</g>`;
-          case 'placa': return `<g class="v" ${atraso(1800 + q.ordem! * 90)}>${q.svg}</g>`;
+          case 'estacao': {
+            if (mov === 'obra') {
+              const i = p.trilhos.findIndex((_, l) => d.linhas[l].estacoes.some((e) => e.repo === q.i)), k = d.linhas[i].estacoes.findIndex((e) => e.repo === q.i);
+              return `<g style="animation:e${i}_${k} ${OBRA}s linear infinite">${q.svg}</g>`;
+            }
+            const anel = mov === 'rush' ? `<g class="movel"><g class="p" ${atraso(1800 + ((q.i! * 397) % 2400))}>${/<circle[^>]+>/.exec(q.svg)![0].replace(/fill="[^"]+"/, 'fill="none"')}</g></g>` : '';
+            return anel + `<g class="o" ${atraso(noX(q.ordem!))}>${q.svg}</g>`;
+          }
+          case 'placa': return `<g class="v" ${atraso(mov === 'obra' ? 200 : 1800 + q.ordem! * 90)}>${q.svg}</g>`;
           case 'trem': {
-            const r = p.trilhos[q.ordem!], s = 15 + q.ordem! * 2.7;
-            const miolo = q.svg.replace(/^<g transform="[^"]+">/, '').replace(/<\/g>$/, '');
-            return `<g class="movel" opacity="0"><set attributeName="opacity" to="1" begin="2.4s" fill="freeze"/>${miolo}`
-              + `<animateMotion dur="${n1(s)}s" begin="2.4s" repeatCount="indefinite" rotate="auto" path="${r.traco}" keyPoints="0;1;1;0;0" keyTimes="0;.46;.5;.96;1" calcMode="spline" keySplines=".4 0 .4 1;0 0 1 1;.4 0 .4 1;0 0 1 1"/></g>`;
+            const r = p.trilhos[q.ordem!], miolo = q.svg.replace(/^<g transform="[^"]+">/, '').replace(/<\/g>$/, '');
+            if (mov === 'obra') {
+              return `<g class="movel"><circle r="13" fill="${ctx.tema.texto}"/><g><path d="M0-10V10M-10 0H10" stroke="${d.linhas[q.ordem!].cor}" stroke-width="5"/><animateTransform attributeName="transform" type="rotate" to="360" from="0" dur="1.1s" repeatCount="indefinite"/></g>`
+                + `<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;${FIM};${FIM + 0.02};1" dur="${OBRA}s" repeatCount="indefinite"/><animateMotion dur="${OBRA}s" repeatCount="indefinite" path="${r.traco}" keyPoints="0;1;1" keyTimes="0;${FIM};1" calcMode="linear"/></g>`;
+            }
+            const trens = mov === 'rush' ? 4 : 1, s = (mov === 'rush' ? 11 : 15) + q.ordem! * (mov === 'rush' ? 1.3 : 2.7);
+            return Array.from({ length: trens }, (_, k) => {
+              const ini = n1(2.4 + (k * s) / trens);
+              return `<g class="movel" opacity="0"><set attributeName="opacity" to="1" begin="${ini}s" fill="freeze"/>${miolo}`
+                + `<animateMotion dur="${n1(s)}s" begin="${ini}s" repeatCount="indefinite" rotate="auto" path="${r.traco}" keyPoints="0;1;1;0;0" keyTimes="0;.46;.5;.96;1" calcMode="spline" keySplines=".4 0 .4 1;0 0 1 1;.4 0 .4 1;0 0 1 1"/></g>`;
+            }).join('');
           }
           default: return q.svg;
         }

@@ -115,9 +115,8 @@ export class Palco {
         const [x, y, h] = this.onde(m, k, n), alvo = m.i === this.escolhido;
         g.globalAlpha = m.lugar ? 1 : 1 - sumir;
         if (pontos) {
-          const q = 7 + sumir * 4;
           g.fillStyle = m.cor!;
-          g.fillRect(x - q / 2, y - q / 2, q, q);
+          g.beginPath(); g.arc(x, y, 4 + ((m.raio ?? 4) - 4) * sumir, 0, 7); g.fill();
         } else if (numeros) {
           const zero = m.texto === '0';
           if (this.fase < 1) {
@@ -127,11 +126,12 @@ export class Palco {
             g.textAlign = 'center';
             g.fillText(m.texto, x, y);
           }
+          if (!m.lugar) return;
           g.globalAlpha = sumir * (zero ? 0.45 : 1);
           g.fillStyle = g.strokeStyle = alvo ? AMARELO : '#e9e8e2';
           g.lineWidth = alvo ? 3 : 1;
           if (h) { g.globalAlpha *= alvo ? 1 : 0.62; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h); g.stroke(); g.globalAlpha = 1; g.fillRect(x - 2.2, y - 0.8, 4.4, 1.6); }
-          g.beginPath(); g.arc(x, y - h, alvo ? 4.5 : h ? 2.2 : 1.4, 0, 7); g.fill();
+          g.beginPath(); g.arc(x, y - h, Math.max(alvo ? 4.5 : 0, m.raio ?? 2), 0, 7); g.fill();
         } else {
           g.textAlign = 'left';
           g.font = `500 ${m.tam}px "JetBrains Mono", monospace`;

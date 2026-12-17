@@ -1,17 +1,20 @@
-import { cidade } from './cards/cidade.ts';
+import { album } from './cards/album.ts';
+import { disco } from './cards/disco.ts';
+import { mar } from './cards/mar.ts';
 import { metro } from './cards/metro.ts';
-import { retrato } from './cards/retrato.ts';
 import { Pincel } from './pincel.ts';
 import { sortear } from './sorteio.ts';
 import { TEMAS } from './temas.ts';
 import { escapar } from './texto.ts';
 import type { Card, Contexto, IdCard, Marca, Opcoes, Peca, Perfil } from './tipos.ts';
 
-export const CARDS: Record<IdCard, Card> = { cidade, retrato, metro };
+export const CARDS: Record<IdCard, Card> = { mar, disco, album, metro };
 
 function contexto(card: IdCard, perfil: Perfil, o: Opcoes): Contexto {
+  const { movimentos } = CARDS[card];
   return {
-    tema: TEMAS[o.tema ?? 'noite'], celular: !!o.celular, idioma: o.idioma ?? 'pt',
+    tema: (TEMAS[o.cor ?? 'porto'] ?? TEMAS.porto)[o.tema === 'dia' ? 'dia' : 'noite'],
+    movimento: movimentos.includes(o.movimento ?? '') ? o.movimento! : movimentos[0], celular: !!o.celular, idioma: o.idioma ?? 'pt',
     pincel: new Pincel(), sorteio: sortear(`${card}:${perfil.login.toLowerCase()}`),
   };
 }

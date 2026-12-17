@@ -45,7 +45,7 @@ export class Pincel {
     return id;
   }
 
-  /** `matriz` deita o texto num plano (as letras pintadas no asfalto da cidade). */
+  /** `matriz` gira ou deita o texto. */
   escrever(x: number, y: number, texto: string, face: Face, tam: number, cor: string,
     { ancora = 'inicio' as Ancora, espaco = 0, matriz = '' } = {}): string {
     const t = limpar(texto);

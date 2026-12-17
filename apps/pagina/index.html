@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Perfil Vivo: cards animados para o seu README</title>
-<meta name="description" content="Digite um usuário do GitHub e receba a cidade das contribuições, o retrato em pontos e a rede de projetos em SVG animado.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23bf4432' d='M4 12h8v16H4z'/%3E%3Cpath fill='%23eebb78' d='M12 4h8v24h-8z'/%3E%3Cpath fill='%2317262b' d='M20 16h8v12h-8z'/%3E%3C/svg%3E">
+<meta name="description" content="Digite um usuário do GitHub e receba o ano em forma de mar ou de disco, um álbum de figurinhas e a rede de metrô dos projetos, em SVG animado.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23151c3f'/%3E%3Cpath fill='%23ff7a6b' d='M27 16C20 6 11 7 7 14L2 9q2 7 0 14l5-5c4 7 13 8 20-2z'/%3E%3C/svg%3E">
 </head>
 <body>
 <header class="topo">
@@ -22,12 +22,16 @@
 
   <div class="controles">
     <div id="cards" class="abas" role="group" aria-label="Card"></div>
-    <div id="tema" class="opcoes" role="group" aria-label="Tema"></div>
     <div id="tela" class="opcoes" role="group" aria-label="Tamanho"></div>
     <div id="idioma" class="opcoes" role="group" aria-label="Idioma do card"></div>
   </div>
 
   <div id="palco" class="palco"><img id="parado" alt=""><img id="animado" alt=""><canvas id="marcas" aria-hidden="true"></canvas></div>
+  <div class="controles ajustes">
+    <div><h2>Movimento</h2><div id="movimento" class="opcoes" role="group" aria-label="Movimento"></div></div>
+    <div><h2>Cores</h2><div id="cor" class="opcoes" role="group" aria-label="Cores"></div></div>
+    <div><h2>Luz</h2><div id="tema" class="opcoes" role="group" aria-label="Luz"></div></div>
+  </div>
   <div id="painel"></div>
 
   <section class="levar">
