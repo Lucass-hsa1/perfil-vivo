@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CARDS, CORES, curto, escapar, gerar, numero, rastrear, type IdCard, type IdTema, type Idioma, type Perfil } from '../src/index.ts';
+import { CARDS, CORES, curto, escapar, FOTOS, gerar, numero, rastrear, type IdCard, type IdFoto, type IdTema, type Idioma, type Perfil } from '../src/index.ts';
 import { metro } from '../src/cards/metro.ts';
 import { contraste } from '../src/cor.ts';
+import { contornos } from '../src/foto.ts';
 import { Pincel } from '../src/pincel.ts';
 import { sortear } from '../src/sorteio.ts';
 import { TEMAS } from '../src/temas.ts';
@@ -90,7 +91,7 @@ describe('todos os cards', () => {
 });
 
 describe('metrô', () => {
-  const ctx = (celular: boolean) => ({ tema: TEMAS.porto.noite, movimento: 'trens', celular, idioma: 'pt' as const, pincel: new Pincel(), sorteio: sortear('x') });
+  const ctx = (celular: boolean) => ({ tema: TEMAS.porto.noite, movimento: 'trens', foto: 'reticula' as const, celular, idioma: 'pt' as const, pincel: new Pincel(), sorteio: sortear('x') });
   for (const celular of [false, true]) for (const n of [1, 2, 7, 24, 60, 100]) it(`${n} projetos, ${celular ? 'celular' : 'computador'}: estações em ordem, dentro da tela e sem linha cruzada`, () => {
     const c = ctx(celular), d = metro.dados(pessoa({}, n), c), p = metro.posicoes(d, c);
     for (const t of p.trilhos) {
@@ -119,6 +120,35 @@ describe('por dentro', () => {
       expect(s.forma.length).toBeGreaterThan(0);
       expect(JSON.parse(s.posicao)).toBeTruthy();
     }
+  });
+});
+
+describe('foto do álbum', () => {
+  const TECNICAS = Object.keys(FOTOS) as IdFoto[];
+  // Um disco escuro no claro, com 64 x 64 pontos
+  const foto = Array.from({ length: 4096 }, (_, i) => (Math.hypot((i % 64) - 32, Math.floor(i / 64) - 30) < 18 ? '7a2b1c' : 'cfe3ee')).join('');
+  const CASOS: Record<string, string | undefined> = { disco: foto, 'sem foto': undefined, 'toda preta': '000000'.repeat(4096), 'toda branca': 'ffffff'.repeat(4096) };
+  for (const tecnica of TECNICAS) for (const [caso, f] of Object.entries(CASOS)) it(`${tecnica}, ${caso}: SVG bem formado e leve`, () => {
+    for (const tema of ['noite', 'dia'] as IdTema[]) for (const celular of [false, true]) {
+      const svg = gerar('album', pessoa({ foto: f }), { foto: tecnica, tema, celular });
+      conferirXml(svg);
+      expect(svg.length).toBeLessThan(130_000);
+    }
+  });
+  it('cada técnica dá um desenho diferente, e o ponto seguido existe em todas', () => {
+    const p = pessoa({ foto });
+    expect(new Set(TECNICAS.map((t) => gerar('album', p, { foto: t }))).size).toBe(TECNICAS.length);
+    expect(gerar('album', p, { foto: 'toString' as never })).toBe(gerar('album', p));
+    for (const t of TECNICAS) {
+      const r = rastrear('album', p, { foto: t }, 1);
+      for (const i of [0, r.destaque, 1023]) { const s = r.seguir(i); expect(s.forma.length).toBeGreaterThan(0); expect(r.animado).toContain(s.animacao); }
+    }
+  });
+  it('contorno de um disco é um laço só, fechado e redondo', () => {
+    const v = (x: number, y: number) => Math.max(0, 1 - Math.hypot(x - 20, y - 20) / 20);
+    const lacos = contornos(v, 40, 0.5);
+    expect(lacos).toHaveLength(1);
+    for (const [x, y] of lacos[0]) expect(Math.abs(Math.hypot(x - 20, y - 20) - 10)).toBeLessThan(0.1);
   });
 });
 

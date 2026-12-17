@@ -26,11 +26,13 @@ export interface Repo {
   copia: boolean;
 }
 
-export const LADO_FOTO = 32;
+export const LADO_FOTO = 64;
 
 export type Idioma = 'pt' | 'en';
 export type IdTema = 'noite' | 'dia';
 export type IdCor = 'porto' | 'mata' | 'uva' | 'tijolo' | 'jornal';
+/** A técnica da foto no álbum. */
+export type IdFoto = 'reticula' | 'gravura' | 'cartaz' | 'bordado' | 'vitral';
 export type IdCard = 'mar' | 'disco' | 'album' | 'metro';
 
 export interface Opcoes {
@@ -38,6 +40,8 @@ export interface Opcoes {
   cor?: IdCor;
   /** Um dos `movimentos` do card. Sem isso, ou com nome que o card não conhece, vale o primeiro. */
   movimento?: string;
+  /** Só muda o card que tem foto (álbum). */
+  foto?: IdFoto;
   /** Arte de 640 px com letra grande, para o <source media="(max-width: 600px)"> do README. */
   celular?: boolean;
   idioma?: Idioma;
@@ -48,6 +52,7 @@ export interface Opcoes {
 export interface Contexto {
   tema: Tema;
   movimento: string;
+  foto: IdFoto;
   celular: boolean;
   idioma: Idioma;
   pincel: Pincel;

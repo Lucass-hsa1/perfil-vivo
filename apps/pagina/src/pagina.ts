@@ -6,7 +6,7 @@ import '@fontsource/jetbrains-mono/latin-500.css';
 import 'por-dentro/estilo.css';
 import './pagina.css';
 import { coletar, ErroColeta, lerLogin, pontilhar } from 'perfil-vivo-coleta';
-import { CARDS as MOTOR, gerar, LADO_FOTO, numero, rastrear, TEMAS, type IdCard, type IdCor, type IdEtapa, type Idioma, type IdTema, type Perfil, type Rastro } from 'perfil-vivo-motor';
+import { CARDS as MOTOR, gerar, LADO_FOTO, numero, rastrear, TEMAS, type IdCard, type IdCor, type IdEtapa, type IdFoto, type Idioma, type IdTema, type Perfil, type Rastro } from 'perfil-vivo-motor';
 import { PorDentro } from 'por-dentro';
 import exemplo from './exemplo.json';
 import { Palco } from './palco.ts';
@@ -18,6 +18,7 @@ const CARDS: [IdCard, string][] = [['mar', 'Mar'], ['disco', 'Disco'], ['album',
 let perfil = exemplo as unknown as Perfil;
 let card: IdCard = 'mar';
 let cor: IdCor = 'porto';
+let foto: IdFoto = 'vitral';
 /** O movimento escolhido em cada card. */
 const movimento = Object.fromEntries(CARDS.map(([id]) => [id, MOTOR[id].movimentos[0]])) as Record<IdCard, string>;
 let tema: IdTema = 'noite';
@@ -50,10 +51,10 @@ const ETAPAS: Record<IdCard, Record<IdEtapa, [unidade: (v: number) => string, re
     animacao: [(v) => n(v, 'animação', 'animações'), 'O disco gira num grupo só. Em Tocar, a lista acende o mês que está passando embaixo da agulha.'],
   },
   album: {
-    dados: [(v) => n(v, 'ponto', 'pontos'), 'A foto chega como uma fila de 1.024 cores. O motor guarda só o quanto cada ponto é escuro e escolhe os seis números que a pessoa tem para mostrar.'],
-    posicoes: [(v) => n(v, 'ponto', 'pontos'), 'A fila vira 32 linhas de 32 pontos, com linhas alternadas deslocadas, como na gráfica. Quanto mais escuro, maior o ponto.'],
-    formas: [(v) => n(v, 'peça', 'peças'), 'Uma tinta só: pontos do mesmo tamanho viram um traço único. As figurinhas são coladas meio tortas, sempre do mesmo jeito para a mesma pessoa.'],
-    animacao: [(v) => n(v, 'animação', 'animações'), 'As figurinhas chegam uma a uma nas vagas. Os outros movimentos mostram o verso ou passam um brilho holográfico.'],
+    dados: [(v) => n(v, 'ponto', 'pontos'), 'A foto chega como uma fila de cores. O motor calcula o quanto cada ponto é escuro e escolhe os seis números que a pessoa tem para mostrar. Na tela, um ponto para cada quatro.'],
+    posicoes: [(v) => n(v, 'ponto', 'pontos'), 'A fila é quebrada em 32 linhas de 32 pontos dentro da figurinha grande, e cada número ganha uma vaga na página, um pouco torta.'],
+    formas: [(v) => n(v, 'peça', 'peças'), ''],
+    animacao: [(v) => n(v, 'animação', 'animações'), 'A foto aparece do jeito da técnica: o vitral encaixa, o bordado avança ponto a ponto. As figurinhas colam, viram ou brilham.'],
   },
   metro: {
     dados: [(v) => n(v, 'projeto', 'projetos'), 'Os projetos são agrupados por linguagem. Ficam as linguagens com mais projetos e, em cada uma, os de mais estrelas. Em cinza, os que ficaram de fora.'],
@@ -62,6 +63,15 @@ const ETAPAS: Record<IdCard, Record<IdEtapa, [unidade: (v: number) => string, re
     animacao: [(v) => n(v, 'animação', 'animações'), 'As linhas se desenham a partir da estação central, as estações abrem na ordem do tempo e os trens vão e voltam. Em Obra, a escavação anda no mesmo passo em todas as linhas.'],
   },
 };
+/** No álbum, o que a etapa de formas faz depende da técnica da foto. */
+const TECNICAS: Record<IdFoto, { nome: string; formas: string }> = {
+  vitral: { nome: 'Vitral', formas: 'Uma rede de cacos cobre a foto. Cada ponta procura, em volta dela, onde a cor muda mais, e assim a rede acompanha o rosto. O caco recebe a cor média do seu pedaço.' },
+  cartaz: { nome: 'Cartaz', formas: 'O motor acha por onde passam três limites de escuro, como as curvas de nível de um mapa. Cada limite vira um contorno liso de uma cor só, do mais claro ao mais escuro.' },
+  reticula: { nome: 'Retícula', formas: 'Quanto mais escuro, maior o ponto, com linhas alternadas deslocadas, como na gráfica. Pontos do mesmo tamanho viram um traço único, o que deixa o arquivo pequeno.' },
+  gravura: { nome: 'Gravura', formas: 'Sessenta e quatro linhas atravessam a foto, todas com a mesma onda. Cada uma engrossa onde a foto é escura e afina onde é clara, como o rosto numa cédula.' },
+  bordado: { nome: 'Bordado', formas: 'As cores são reduzidas a 18 linhas de bordar. Cada ponto vira um ponto-cruz, e os da mesma cor numa fileira viram um traço único.' },
+};
+const resumoDe = (id: IdEtapa): string => (card === 'album' && id === 'formas' ? TECNICAS[foto].formas : ETAPAS[card][id][1]);
 const NOMES: Record<IdEtapa, string> = { dados: 'Dados', posicoes: 'Posições', formas: 'Formas', animacao: 'Animação' };
 
 function seguir(i: number): void {
@@ -74,11 +84,11 @@ palco.aoEscolher = seguir;
 
 /** Com o painel fechado roda uma vez só; aberto, repete para medir direito. */
 function rodar(): void {
-  rastro = rastrear(card, perfil, { tema, cor, movimento: movimento[card], celular, idioma }, dentro.ligado ? 15 : 1);
+  rastro = rastrear(card, perfil, { tema, cor, movimento: movimento[card], foto, celular, idioma }, dentro.ligado ? 15 : 1);
   palco.mostrar(rastro);
   dentro.medir(rastro.etapas.map((e) => {
-    const [unidade, resumo] = ETAPAS[card][e.id];
-    return { id: e.id, nome: NOMES[e.id], resumo, ms: e.ms, bytes: e.bytes, itens: unidade(e.itens) };
+    const [unidade] = ETAPAS[card][e.id];
+    return { id: e.id, nome: NOMES[e.id], resumo: resumoDe(e.id), ms: e.ms, bytes: e.bytes, itens: unidade(e.itens) };
   }));
   seguir(rastro.destaque);
 }
@@ -108,10 +118,12 @@ const MOVIMENTOS: Record<string, string> = {
 /** Cada card tem os seus movimentos, então esse grupo é refeito quando o card muda. */
 function pintarMovimentos(): void {
   $('movimento').replaceChildren();
+  $('caixa-foto').hidden = card !== 'album';
   grupo('movimento', MOTOR[card].movimentos.map((m): [string, string] => [m, MOVIMENTOS[m] ?? m]), () => movimento[card], (v) => { movimento[card] = v; });
 }
 grupo('cards', CARDS, () => card, (v) => { card = v; pintarMovimentos(); });
 pintarMovimentos();
+grupo('foto', (Object.keys(TECNICAS) as IdFoto[]).map((t): [IdFoto, string] => [t, TECNICAS[t].nome]), () => foto, (v) => { foto = v; });
 const CORES: [IdCor, string][] = [['porto', 'Porto'], ['mata', 'Mata'], ['uva', 'Uva'], ['tijolo', 'Tijolo'], ['jornal', 'Jornal']];
 grupo('cor', CORES, () => cor, (v) => { cor = v; pintarAmostras(); });
 function pintarAmostras(): void {
@@ -171,7 +183,7 @@ $('copiar').addEventListener('click', async () => {
 });
 $('baixar').addEventListener('click', () => {
   const arquivos = escolhidos().flatMap((id) => temas().flatMap((t) => [false, true].map((cel) => ({
-    nome: `assets/${id}-${t}${cel ? '-cel' : ''}.svg`, texto: gerar(id, perfil, { tema: t, cor, movimento: movimento[id], celular: cel, idioma }),
+    nome: `assets/${id}-${t}${cel ? '-cel' : ''}.svg`, texto: gerar(id, perfil, { tema: t, cor, movimento: movimento[id], foto, celular: cel, idioma }),
   }))));
   const a = document.createElement('a');
   a.href = URL.createObjectURL(zipar([...arquivos, { nome: 'codigo-do-readme.md', texto: codigo() + '\n' }]));
@@ -186,9 +198,9 @@ $('baixar').addEventListener('click', () => {
 const HORA = 36e5;
 const guardados = {
   ler(login: string, validade = HORA): Perfil | null {
-    try { const g = JSON.parse(localStorage.getItem('pv:' + login.toLowerCase()) ?? 'null'); return g && Date.now() - g.em < validade ? g.perfil : null; } catch { return null; }
+    try { const g = JSON.parse(localStorage.getItem('pv2:' + login.toLowerCase()) ?? 'null'); return g && Date.now() - g.em < validade ? g.perfil : null; } catch { return null; }
   },
-  por(p: Perfil) { try { localStorage.setItem('pv:' + p.login.toLowerCase(), JSON.stringify({ em: Date.now(), perfil: p })); } catch { /* sem espaço: segue sem guardar */ } },
+  por(p: Perfil) { try { localStorage.setItem('pv2:' + p.login.toLowerCase(), JSON.stringify({ em: Date.now(), perfil: p })); } catch { /* sem espaço: segue sem guardar */ } },
 };
 
 async function abrirFoto(url: string): Promise<string | undefined> {

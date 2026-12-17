@@ -2,6 +2,7 @@ import { album } from './cards/album.ts';
 import { disco } from './cards/disco.ts';
 import { mar } from './cards/mar.ts';
 import { metro } from './cards/metro.ts';
+import { FOTOS } from './foto.ts';
 import { Pincel } from './pincel.ts';
 import { sortear } from './sorteio.ts';
 import { TEMAS } from './temas.ts';
@@ -14,7 +15,8 @@ function contexto(card: IdCard, perfil: Perfil, o: Opcoes): Contexto {
   const { movimentos } = CARDS[card];
   return {
     tema: (TEMAS[o.cor ?? 'porto'] ?? TEMAS.porto)[o.tema === 'dia' ? 'dia' : 'noite'],
-    movimento: movimentos.includes(o.movimento ?? '') ? o.movimento! : movimentos[0], celular: !!o.celular, idioma: o.idioma ?? 'pt',
+    movimento: movimentos.includes(o.movimento ?? '') ? o.movimento! : movimentos[0],
+    foto: Object.hasOwn(FOTOS, o.foto ?? '') ? o.foto! : 'vitral', celular: !!o.celular, idioma: o.idioma ?? 'pt',
     pincel: new Pincel(), sorteio: sortear(`${card}:${perfil.login.toLowerCase()}`),
   };
 }

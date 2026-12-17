@@ -1,46 +1,34 @@
 import { lerAno } from '../ano.ts';
-import { contraste, ler, misturar, type RGB } from '../cor.ts';
-import { sortear } from '../sorteio.ts';
+import { contraste, misturar } from '../cor.ts';
+import { FOTOS, GRADE as N, lerFoto, type Foto } from '../foto.ts';
 import { curto, diaDaSemana, n1, numero } from '../texto.ts';
-import { LADO_FOTO, type Card, type Idioma, type Peca, type Perfil } from '../tipos.ts';
+import type { Card, IdFoto, Idioma, Peca } from '../tipos.ts';
 
-// Uma página de álbum de figurinhas. A pessoa é a figurinha grande, com a foto em retícula de jornal (o tamanho do ponto
-// é o quanto aquele pedaço é escuro), e cada número do perfil é uma figurinha com frente e verso.
+// Uma página de álbum de figurinhas. A pessoa é a figurinha grande, com a foto numa das técnicas de foto.ts,
+// e cada número do perfil é uma figurinha com frente e verso.
 
 interface Figurinha { valor: string; rotulo: string; verso: [string, string]; cor: string }
-interface Dados { nome: string; idioma: Idioma; sigla: string; desde: string; tinta: number[]; figs: Figurinha[] }
+interface Dados { nome: string; idioma: Idioma; sigla: string; desde: string; tecnica: IdFoto; foto: Foto; figs: Figurinha[] }
 interface Caixa { x: number; y: number; w: number; h: number; gira: number }
 interface Pos { w: number; h: number; grande: Caixa; passo: number; foto: [number, number]; caixas: Caixa[]; texto: [number, number] }
 
-const N = LADO_FOTO, NIVEIS = 9;
 const DIAS = {
   pt: ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'],
   en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
 };
 const titulo = (n: string, i: Idioma) => (i === 'pt' ? `Álbum de ${n}` : `${n}’s album`);
 
-/** Sem foto, uma estampa simétrica a partir do login. */
-function estampa(login: string): RGB[] {
-  const s = sortear('foto:' + login), bloco = Array.from({ length: 8 }, () => Array.from({ length: 4 }, () => s() < 0.5));
-  return Array.from({ length: N * N }, (_, i) => {
-    const bx = Math.floor((i % N) / 4), by = Math.floor(i / N / 4), v = bloco[by][bx < 4 ? bx : 7 - bx] ? 40 : 215;
-    return [v, v, v];
-  });
-}
-/** Quanto de tinta cada ponto leva, de 0 a 1, com o contraste esticado para a foto toda usar a escala. */
-function tintaDaFoto(perfil: Perfil): number[] {
-  const boa = perfil.foto && new RegExp(`^[0-9a-fA-F]{${N * N * 6}}$`).test(perfil.foto);
-  const pontos = boa ? Array.from({ length: N * N }, (_, i) => ler('#' + perfil.foto!.slice(i * 6, i * 6 + 6))) : estampa(perfil.login);
-  const luz = pontos.map(([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b), ordem = [...luz].sort((a, b) => a - b);
-  const min = ordem[Math.floor(ordem.length * 0.03)], max = ordem[Math.floor(ordem.length * 0.97)];
-  const primeiro = new Map<number, number>(), ultimo = new Map<number, number>();
-  ordem.forEach((l, k) => { if (!primeiro.has(l)) primeiro.set(l, k); ultimo.set(l, k); });
-  // Metade pela claridade, metade pela posição na fila do mais claro ao mais escuro: foto escura não vira um borrão de tinta
-  return luz.map((l) => {
-    const direto = Math.max(0, Math.min(1, (l - min) / Math.max(1, max - min))), fila = (primeiro.get(l)! + ultimo.get(l)!) / 2 / ordem.length;
-    return Math.round((1 - (direto + fila) / 2) * NIVEIS) / NIVEIS;
-  });
-}
+/** Em qual peça da foto está cada ponto; guardado no desenho para o "Por dentro" seguir um ponto em qualquer técnica. */
+const pecaDoPonto = new WeakMap<Dados, (x: number, y: number) => number>();
+
+/** Como cada técnica aparece: a retícula desliza, a gravura risca, o cartaz imprime cor por cor, o bordado avança ponto a ponto, o vitral encaixa. */
+const ENTRADA: Record<IdFoto, string> = {
+  reticula: '.5s ease-out both}@keyframes l{from{opacity:0;transform:translateX(14px)}}',
+  gravura: '.9s ease-in-out both}@keyframes l{from{clip-path:inset(-9px 100% -9px 0)}to{clip-path:inset(-9px 0 -9px 0)}}',
+  cartaz: '.5s ease-out both}@keyframes l{from{opacity:0;transform:translate(-9px,7px)}}',
+  bordado: '.6s steps(16) both}@keyframes l{from{clip-path:inset(-3px 100% -3px 0)}to{clip-path:inset(-3px 0 -3px 0)}}',
+  vitral: '.6s cubic-bezier(.2,1.3,.4,1) both}@keyframes l{from{opacity:0;transform:translateY(-34px)}}',
+};
 
 export const album: Card<Dados, Pos> = {
   id: 'album',
@@ -65,12 +53,13 @@ export const album: Card<Dados, Pos> = {
       [ano.sequencia > 0, String(ano.sequencia), pt ? (ano.sequencia === 1 ? 'dia seguido' : 'dias seguidos') : 'days in a row', String(ano.maximo), pt ? 'num dia só' : 'in a single day'],
       [ano.total > 0, DIAS[i][melhor], pt ? 'dia mais forte' : 'strongest day', `${Math.round((semana[melhor] / Math.max(1, ano.total)) * 100)}%`, pt ? 'de tudo sai nesse dia' : 'of it all lands that day'],
       [true, numero(perfil.repositorios, i), pt ? (perfil.repositorios === 1 ? 'projeto público' : 'projetos públicos') : 'public projects', numero(lings.length, i), pt ? (lings.length === 1 ? 'linguagem' : 'linguagens') : 'languages'],
+      [ano.total > 0, numero(ano.maximo, i), pt ? 'recorde num dia' : 'best single day', `${Math.round((ano.ativos / Math.max(1, ano.dias.length)) * 100)}%`, pt ? 'do ano em campo' : 'of the year on duty'],
       [true, perfil.criadoEm.slice(0, 4), pt ? 'ano de estreia' : 'debut year', String(anos), pt ? 'temporadas' : 'seasons'],
     ];
     const figs = todas.filter(([tem]) => tem).slice(0, 6).map(([, valor, rotulo, a, b], k): Figurinha => ({ valor, rotulo, verso: [a, b], cor: ctx.tema.linhas[k % 6] }));
     return {
       nome: perfil.nome || perfil.login, idioma: i, sigla: (perfil.login.replace(/[^a-z0-9]/gi, '').slice(0, 3) || 'EU').toUpperCase(),
-      desde: `${pt ? 'desde' : 'since'} ${perfil.criadoEm.slice(0, 4)}`, tinta: tintaDaFoto(perfil), figs,
+      desde: `${pt ? 'desde' : 'since'} ${perfil.criadoEm.slice(0, 4)}`, tecnica: ctx.foto, foto: lerFoto(perfil), figs,
     };
   },
 
@@ -98,15 +87,12 @@ export const album: Card<Dados, Pos> = {
 
     // Figurinha grande: abre um grupo girado, as 32 linhas da foto entram nele e o rodapé fecha
     const g = p.grande, lado = N * p.passo, [fx, fy] = p.foto, meio = (c: Caixa) => `rotate(${n1(c.gira)} ${n1(c.x + c.w / 2)} ${n1(c.y + c.h / 2)})`;
-    por('abre', `<g transform="${meio(g)}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="10" fill="${papel}"/><rect x="${n1(fx)}" y="${n1(fy)}" width="${n1(lado)}" height="${n1(lado)}" fill="${noite ? t.destaque : misturar(t.destaque, '#ffffff', 0.55)}"/><clipPath id="foto"><rect x="${n1(fx)}" y="${n1(fy)}" width="${n1(lado)}" height="${n1(lado)}"/></clipPath><g clip-path="url(#foto)" fill="none" stroke="${tintaEscura}" stroke-linecap="round">`);
-    for (let y = 0; y < N; y++) {
-      const tam = new Map<number, string>(), desvio = y % 2 ? 0.25 : -0.25;      // linhas alternadas, como a retícula da gráfica
-      for (let x = 0; x < N; x++) {
-        const v = Math.round(d.tinta[y * N + x] * NIVEIS);
-        if (v) tam.set(v, (tam.get(v) ?? '') + `M${n1(fx + (x + 0.5 + desvio) * p.passo)} ${n1(fy + (y + 0.5) * p.passo)}h0`);
-      }
-      por('linha', `<g>${[...tam].sort((a, b) => a[0] - b[0]).map(([v, tr]) => `<path stroke-width="${n1(Math.sqrt(v / NIVEIS) * p.passo * 1.02)}" d="${tr}"/>`).join('')}</g>`, y, y);
-    }
+    const luzes = [t.destaque, t.linhas[1]].sort((a, b) => contraste(a, '#000000') - contraste(b, '#000000'));      // do mais escuro ao mais claro
+    const revelada = FOTOS[d.tecnica](d.foto, fx, fy, lado, { papel, escura: tintaEscura, destaque: d.tecnica === 'cartaz' ? luzes[0] : noite ? t.destaque : misturar(t.destaque, '#ffffff', 0.55), apoio: misturar(luzes[1], '#ffffff', noite ? 0.25 : 0.5) });
+    pecaDoPonto.set(d, revelada.pecaDe);
+    const quadro = `<rect x="${n1(fx)}" y="${n1(fy)}" width="${n1(lado)}" height="${n1(lado)}"`;
+    por('abre', `<g transform="${meio(g)}"><rect x="${g.x}" y="${g.y}" width="${g.w}" height="${g.h}" rx="10" fill="${papel}"/>${quadro} fill="${revelada.fundo}"/><clipPath id="foto">${quadro}/></clipPath><g clip-path="url(#foto)">`);
+    revelada.pecas.forEach((q, k) => por('foto', q.svg, q.ordem, k));
     const nome = pin.caber(d.nome, 'placa', cel ? 38 : 36, g.w - 56, 18);
     por('fecha', `</g><rect x="${g.x + 14}" y="${g.y + 14}" width="${cel ? 94 : 88}" height="36" rx="6" fill="${papel}"/>` + pin.escrever(g.x + 14 + (cel ? 47 : 44), g.y + 41, `${d.sigla} 1`, 'placa', 23, tintaEscura, { ancora: 'meio' })
       + pin.escrever(g.x + g.w / 2, fy + lado + (cel ? 58 : 54), nome.texto, 'placa', nome.tam, tintaEscura, { ancora: 'meio' }) + pin.escrever(g.x + g.w / 2, fy + lado + (cel ? 94 : 88), d.desde, 'texto', cel ? 25 : 22, misturar(tintaEscura, papel, 0.25), { ancora: 'meio' }) + '</g>');
@@ -132,7 +118,7 @@ export const album: Card<Dados, Pos> = {
   animacao(_, p, ctx) {
     const mov = ctx.movimento, todas = [p.grande, ...p.caixas], n = p.caixas.length, ciclo = n * 2.2 + 2;
     const centro = (c: Caixa) => `${n1(c.x + c.w / 2)}px ${n1(c.y + c.h / 2)}px`;
-    const css = `.o{animation:o .4s ease both}@keyframes o{from{opacity:0}}.l{animation:l .5s ease-out both}@keyframes l{from{opacity:0;transform:translateX(14px)}}`
+    const css = `.o{animation:o .4s ease both}@keyframes o{from{opacity:0}}.l{animation:l ${ENTRADA[ctx.foto]}`
       + todas.map((c, k) => `.c${k}{transform-origin:${centro(c)}}`).join('')
       + (mov === 'colar' ? `.k{animation:k .62s cubic-bezier(.3,0,.25,1) both,u 13s ease-in-out infinite}@keyframes k{from{opacity:0;transform:translate(var(--x),-130px) rotate(var(--g)) scale(1.5)}55%{opacity:1;transform:translate(0,0) rotate(0) scale(1.07)}75%{transform:scale(.965)}to{transform:none}}@keyframes u{0%,90%,100%{translate:0 0}94%{translate:0 -9px}}` : '')
       + (mov === 'virar' ? `.a{animation:a ${n1(ciclo)}s ease-in-out infinite}.v{animation:v ${n1(ciclo)}s ease-in-out infinite}@keyframes a{0%,4%{transform:scaleX(1)}7%,43%{transform:scaleX(0)}46%,100%{transform:scaleX(1)}}@keyframes v{0%,7%{transform:scaleX(0);opacity:1}10%,40%{transform:scaleX(1);opacity:1}43%,100%{transform:scaleX(0);opacity:1}}` : '')
@@ -144,7 +130,7 @@ export const album: Card<Dados, Pos> = {
         switch (q.tipo) {
           case 'abre': return `<g class="c0 ${mov === 'colar' ? 'k" style="--x:-160px;--g:-16deg;animation-delay:150ms,6s' : 'o'}">${q.svg}`;
           case 'fecha': return q.svg + '</g>';
-          case 'linha': return q.svg.replace('<g>', `<g class="l" style="animation-delay:${500 + q.ordem! * 28}ms">`);
+          case 'foto': return q.svg.replace('<g', `<g class="l" style="animation-delay:${Math.round(600 + q.ordem! * (ctx.foto === 'cartaz' ? 2100 : 1300))}ms"`);
           case 'figurinha': {
             const k = q.ordem!;
             if (mov === 'colar') return `<g class="c${k + 1} k" style="--x:${k % 2 ? 120 : -120}px;--g:${k % 2 ? 22 : -22}deg;animation-delay:${tempo(k)}ms,${n1(7 + k * 1.7)}s">${q.svg}</g>`;
@@ -162,13 +148,13 @@ export const album: Card<Dados, Pos> = {
   descricao: (d) => `${titulo(d.nome, d.idioma)}, ${d.desde}. ${d.figs.map((f) => `${f.rotulo}: ${f.valor}`).join('. ')}.`,
 
   marcas(d, p) {
-    const cols = 64, dx = (p.w - 80) / cols, dy = Math.min(dx * 1.6, (p.h - 160) / 16);
-    return d.tinta.map((v, i) => {
+    const cols = 64, dx = (p.w - 80) / cols, dy = Math.min(dx * 1.6, (p.h - 160) / 16), bola = d.tecnica === 'reticula', colorida = d.tecnica === 'bordado' || d.tecnica === 'vitral';
+    return d.foto.tinta.map((v, i) => {
       const y = Math.floor(i / N), c = Math.round(60 + (1 - v) * 180).toString(16).padStart(2, '0');
       return {
-        i, texto: '', cor: `#${c}${c}${c}`, raio: Math.sqrt(v) * p.passo * 0.5,
+        i, texto: '', cor: colorida ? d.foto.cores[i] : `#${c}${c}${c}`, raio: bola ? Math.sqrt(v) * p.passo * 0.5 : p.passo * 0.36,
         lista: [40 + ((i % cols) + 0.5) * dx, p.h / 2 + (Math.floor(i / cols) - 7.5) * dy] as [number, number],
-        lugar: [p.foto[0] + ((i % N) + 0.5 + (y % 2 ? 0.25 : -0.25)) * p.passo, p.foto[1] + (y + 0.5) * p.passo] as [number, number],
+        lugar: [p.foto[0] + ((i % N) + 0.5 + (bola ? (y % 2 ? 0.25 : -0.25) : 0)) * p.passo, p.foto[1] + (y + 0.5) * p.passo] as [number, number],
       };
     });
   },
@@ -178,9 +164,9 @@ export const album: Card<Dados, Pos> = {
     const x = i % N, y = Math.floor(i / N);
     return {
       titulo: d.idioma === 'pt' ? `ponto ${x + 1}, linha ${y + 1}` : `dot ${x + 1}, row ${y + 1}`,
-      dado: { ponto: i, tinta: +d.tinta[i].toFixed(2) },
-      posicao: { coluna: x, linha: y, diametro: +(Math.sqrt(d.tinta[i]) * p.passo * 1.02).toFixed(1) },
-      peca: y,
+      dado: { ponto: i, cor: d.foto.cores[i], tinta: +d.foto.tinta[i].toFixed(2) },
+      posicao: { coluna: x, linha: y, x: +(p.foto[0] + (x + 0.5) * p.passo).toFixed(1), y: +(p.foto[1] + (y + 0.5) * p.passo).toFixed(1) },
+      peca: pecaDoPonto.get(d)?.(x, y) ?? y,
     };
   },
 };
