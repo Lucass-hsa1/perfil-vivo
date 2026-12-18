@@ -135,7 +135,7 @@ no arquivo final, o mesmo que o GitHub executa, contra um GitHub de mentira que 
 - Na página, o GitHub aceita 60 consultas por hora em cada endereço de internet. Passou disso, ela diz a que horas voltar.
 - Só entram contribuições que aparecem no calendário público.
 - Organização não tem calendário, então não gera card.
-- Testado no Chrome. Firefox e Safari ainda não foram conferidos.
+- Conferido no Chromium, no Firefox e no WebKit (o motor do Safari), em tela de computador e de celular simulada. Ainda não foi visto num iPhone de verdade.
 
 ## Licença
 
